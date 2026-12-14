@@ -1,0 +1,5 @@
+{
+  "name": "promptdoge",
+  "owner": { "name": "ard0x10" },
+  "plugins": [{ "name": "promptdoge", "source": "./" }]
+}

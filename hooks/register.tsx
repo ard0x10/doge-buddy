@@ -5,11 +5,11 @@ import type { DogeProps, Happening } from '../types'
 import { doingOf, happeningOf, SHELLS } from './moods'
 import { DOG, PEEK, ROWS } from './size'
 
-const isHidden = atom({ plugin: 'doge', key: 'isHidden' } as const, false)
-const doing = atom({ plugin: 'doge', key: 'doing' } as const, null)
-const happened = atom({ plugin: 'doge', key: 'happened' } as const, null)
-const isFull = atom({ plugin: 'doge', key: 'isFull' } as const, false)
-const isAsleep = atom({ plugin: 'doge', key: 'isAsleep' } as const, false)
+const isHidden = atom({ plugin: 'promptdoge', key: 'isHidden' } as const, false)
+const doing = atom({ plugin: 'promptdoge', key: 'doing' } as const, null)
+const happened = atom({ plugin: 'promptdoge', key: 'happened' } as const, null)
+const isFull = atom({ plugin: 'promptdoge', key: 'isFull' } as const, false)
+const isAsleep = atom({ plugin: 'promptdoge', key: 'isAsleep' } as const, false)
 
 const FULL_PERCENT = 80
 const IDLE_CHECK_MS = 30_000

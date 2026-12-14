@@ -21,7 +21,7 @@ export type DogeProps = {
 
 declare module 'claude-code' {
   interface PluginState {
-    doge: {
+    promptdoge: {
       isHidden: boolean
       doing: Counted<Doing> | null
       happened: Counted<Happening> | null

@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { happeningOf } from '../hooks/moods'
 
 const CELL = {
-  plugin: 'doge',
+  plugin: 'promptdoge',
   surface: 'terminal',
   component: 'BesidePrompt',
   requestId: 'beside',

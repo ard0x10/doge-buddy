@@ -1,1 +1,7 @@
-{ "name": "doge", "version": "0.1.0", "description": "A small pixel doge beside the prompt. It runs while Claude works and hides from your text.", "types": "./types/index.d.ts" }
+{
+  "name": "promptdoge",
+  "version": "0.1.0",
+  "description": "A small pixel doge beside the prompt. It runs while Claude works and hides from your text.",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
