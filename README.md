@@ -89,4 +89,6 @@ and check it with `claude plugin test path/to/doge-buddy`.
 
 ## License
 
-MIT. An independent mod, not made by Anthropic.
+[The Unlicense](LICENSE): public domain, do anything you like with it.
+
+An independent mod, not made by Anthropic.

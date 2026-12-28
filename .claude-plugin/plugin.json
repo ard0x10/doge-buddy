@@ -3,6 +3,6 @@
   "version": "0.1.0",
   "description": "A small pixel doge beside the prompt. It runs while Claude works and hides from your text.",
   "author": { "name": "ard0x10" },
-  "license": "MIT",
+  "license": "Unlicense",
   "types": "./types/index.d.ts"
 }
