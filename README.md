@@ -6,17 +6,19 @@ company while you work, and it never sits on top of your text.
 ## What it does
 
 - **Sits, blinks and wags** while it waits for you.
-- **Runs** while Claude works, and says what kind of work it is: "such search",
-  "very code", "much command".
+- **Runs** while Claude works.
 - **Droops its ears** when a command fails.
 - **Jumps** when tests pass or a `git push` goes through.
-- **Says "much done, wow"** when Claude finishes.
+- **Talks now and then**, in a small bubble, about what just happened: "12 tests,
+  very pass", "3rd error, much sad", "wow, 40 minutes".
+- **Likes to be petted.** Click it.
 - **Pants** when the context window is nearly full, so you know it is time to
   wrap up or compact.
 - **Falls asleep** when you leave it alone for a few minutes. Any key wakes it.
 
 When the conversation reaches down to where it sits, it sinks out of the way and
-stands up again once there is room. Your status line stays as it is.
+stands up again once there is room. The bubble only opens where nothing is
+written; with no such place, a shorter line goes under its feet. Your status line stays as it is.
 
 ## Install
 
