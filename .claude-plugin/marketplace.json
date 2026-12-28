@@ -1,5 +1,5 @@
 {
-  "name": "promptdoge",
+  "name": "doge-buddy",
   "owner": { "name": "ard0x10" },
-  "plugins": [{ "name": "promptdoge", "source": "./" }]
+  "plugins": [{ "name": "doge-buddy", "source": "./" }]
 }

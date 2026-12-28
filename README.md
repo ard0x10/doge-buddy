@@ -1,4 +1,4 @@
-# promptdoge
+# doge-buddy
 
 A small pixel doge that lives beside the prompt in Claude Code. It keeps you
 company while you work, and it never sits on top of your text.
@@ -27,7 +27,7 @@ written; with no such place, a shorter line goes under its feet. Your status lin
 In Claude Code, type:
 
 ```
-/plugin install promptdoge --marketplace ard0x10/promptdoge
+/plugin install doge-buddy --marketplace ard0x10/doge-buddy
 ```
 
 Answer `y` to add the marketplace, then pick where to install it.
@@ -48,10 +48,10 @@ The doge is drawn as text in `hooks/frames.ts`, one character a pixel, and what
 it says is in `hooks/moods.ts`. Run your own copy with:
 
 ```
-claude --plugin-dir path/to/promptdoge
+claude --plugin-dir path/to/doge-buddy
 ```
 
-and check it with `claude plugin test path/to/promptdoge`.
+and check it with `claude plugin test path/to/doge-buddy`.
 
 ## License
 

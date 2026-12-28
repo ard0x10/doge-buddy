@@ -21,11 +21,11 @@ import {
 } from './moods'
 import { BUBBLE, DOG, LIFT, PEEK, ROWS } from './size'
 
-const isHidden = atom({ plugin: 'promptdoge', key: 'isHidden' } as const, false)
-const happened = atom({ plugin: 'promptdoge', key: 'happened' } as const, null)
-const said = atom({ plugin: 'promptdoge', key: 'said' } as const, null)
-const isFull = atom({ plugin: 'promptdoge', key: 'isFull' } as const, false)
-const isAsleep = atom({ plugin: 'promptdoge', key: 'isAsleep' } as const, false)
+const isHidden = atom({ plugin: 'doge-buddy', key: 'isHidden' } as const, false)
+const happened = atom({ plugin: 'doge-buddy', key: 'happened' } as const, null)
+const said = atom({ plugin: 'doge-buddy', key: 'said' } as const, null)
+const isFull = atom({ plugin: 'doge-buddy', key: 'isFull' } as const, false)
+const isAsleep = atom({ plugin: 'doge-buddy', key: 'isAsleep' } as const, false)
 
 const FULL_PERCENT = 80
 const IDLE_CHECK_MS = 30_000

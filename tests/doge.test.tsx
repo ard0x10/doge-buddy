@@ -6,7 +6,7 @@ import { BUBBLE, DOG, LIFT, LINE, ROWS } from '../hooks/size'
 const { happeningOf } = moods
 
 const CELL = {
-  plugin: 'promptdoge',
+  plugin: 'doge-buddy',
   surface: 'terminal',
   component: 'BesidePrompt',
   requestId: 'beside',

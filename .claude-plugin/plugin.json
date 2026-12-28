@@ -1,5 +1,5 @@
 {
-  "name": "promptdoge",
+  "name": "doge-buddy",
   "version": "0.1.0",
   "description": "A small pixel doge beside the prompt. It runs while Claude works and hides from your text.",
   "license": "MIT",
