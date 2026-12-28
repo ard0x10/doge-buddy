@@ -106,14 +106,33 @@ function ordinal(n: number): string {
   return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
 }
 
-const fileOf = (path: string): string => path.split(/[\\/]/).pop() ?? ''
+// Letters that take one cell each: a name with wider ones would push the bubble out of shape.
+const PLAIN = /^[\p{Script=Latin}\p{N} ._+@()-]+$/u
+
+/** The last name in `path`, or '' where it cannot be drawn cell by cell. */
+export function nameOf(path: string): string {
+  const name = path.split(/[\\/]/).filter(Boolean).pop() ?? ''
+
+  return PLAIN.test(name) ? name : ''
+}
+
+/** The first of `texts` that fits the bubble. */
+const fitting = (texts: readonly string[], otherwise: string): string =>
+  texts.find(text => text.length <= LINE) ?? otherwise
 
 /** About the file at `path` where its name fits, else about the kind of work. */
 export function workLine(kind: Doing, count: number, path?: string): Line {
   const line = pick(WORK_LINES[kind], count)
-  const text = path ? `${line.short}, ${fileOf(path)}` : line.text
+  const name = nameOf(path ?? '')
 
-  return { ...line, text: text.length <= LINE ? text : line.text }
+  return { ...line, text: fitting(name ? [`${line.short}, ${name}`] : [], line.text) }
+}
+
+/** About a file it has watched Claude come back to, turn after turn. */
+export function againLine(path: string): Line {
+  const name = nameOf(path)
+
+  return { text: fitting(name ? [`${name} again, wow`] : [], 'same file again, wow'), short: 'again, wow' }
 }
 
 export const errorLine = (nth: number): Line =>
@@ -145,9 +164,20 @@ export const fullLine = (percent: number): Line => ({
   short: 'very full',
 })
 
+// Every third turn with nothing to count gets a cheer, every other cheer the project's name.
+const CHEER_EVERY = 3
+
+export const isProjectTurn = (nth: number): boolean => nth % (CHEER_EVERY * 2) === CHEER_EVERY
+
 /** What a finished turn is worth saying: how long, how much, or now and then a cheer. */
-export function doneLine(turn: { minutes: number; files: number; nth: number }): Line | undefined {
-  const { minutes, files, nth } = turn
+export function doneLine(turn: {
+  minutes: number
+  files: number
+  nth: number
+  /** The folder of the project it changed something in. */
+  project?: string
+}): Line | undefined {
+  const { minutes, files, nth, project } = turn
   if (minutes >= 5) {
     return { text: `wow, ${minutes} minutes`, short: `${minutes} minutes` }
   }
@@ -155,5 +185,13 @@ export function doneLine(turn: { minutes: number; files: number; nth: number }):
     return { text: `${files} files, such change`, short: `${files} files, wow` }
   }
 
-  return nth % 3 === 0 ? pick(DONE_LINES, nth / 3) : undefined
+  if (nth % CHEER_EVERY !== 0) {
+    return undefined
+  }
+  const cheer = pick(DONE_LINES, nth / CHEER_EVERY)
+  const name = nameOf(project ?? '')
+
+  return name && isProjectTurn(nth)
+    ? { ...cheer, text: fitting([`so much ${name}, wow`, `much ${name}, wow`, `much ${name}`], cheer.text) }
+    : cheer
 }

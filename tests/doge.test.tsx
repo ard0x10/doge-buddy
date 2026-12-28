@@ -118,6 +118,41 @@ test('a finished turn is worth a line when it was long or large, and an aborted 
   expect(moods.doneLine({ minutes: 1, files: 5, nth: 1 })?.text).toBe('5 files, such change')
 })
 
+test('it notices the file Claude keeps coming back to, and the project', async ($, on) => {
+  const clock = mock.clock(on)
+  const asked: string[] = []
+  on('tool.call', () => ({ result: {} }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: '' }))
+  on('vcs.detect', (_, e) => {
+    asked.push(e.path)
+
+    return { vcs: 'git', root: 'C:/code/shop', mainRoot: 'C:/code/shop', revision: null, branch: 'master', defaultBranch: null, remote: null }
+  })
+  const ui = await $.ui.mount({ ...CELL, props: WORKING })
+  await ui.resize(SIZE)
+  const says = async (text: RegExp) => (await ui.find({ type: 'Text', text, in: 'dog' })) !== undefined
+  const edit = () => $.tool.call({ tool: 'Write', file_path: 'C:\\code\\shop\\ui\\dog.tsx', content: 'x' })
+  for (const turnId of ['a', 'b', 'c']) {
+    await $.turn.start({ text: 'hi', turnId })
+    await clock.advance(20_000)
+    await edit()
+    expect(await says(/dog\.tsx again/)).toBe(turnId === 'c')
+    await edit()
+    if (turnId !== 'c') {
+      await $.turn.complete(ANSWERED)
+    }
+  }
+  expect(asked).toEqual([])
+  await $.turn.complete(ANSWERED)
+  expect(await says(/dog\.tsx again/)).toBe(true)
+  await clock.advance(6_000)
+  await $.turn.complete(ANSWERED)
+  expect(asked.slice(1)).toEqual(['C:\\code\\shop\\ui'])
+  expect(await says(/so much shop, wow/)).toBe(true)
+  await ui.unmount()
+})
+
 test('the bubble covers nothing: beside the head, else over it, else its words go underfoot', async $ => {
   const ui = await $.ui.mount(CELL)
   await ui.resize(SIZE)
@@ -191,8 +226,14 @@ test('its lines carry the numbers they are about, and all of them fit', () => {
     moods.shipLine('a -> a-very-long-branch-name-here'),
     moods.fullLine(100),
     moods.BACK_LINE,
+    ...['dog.tsx', 'a-very-long-file-name.tsx', '\u{1F4E5} Inbox'].flatMap(n => [
+      moods.againLine(`C:\\a\\${n}`),
+      moods.doneLine({ minutes: 0, files: 0, nth: 3, project: `C:\\a\\${n}` }) ?? moods.BACK_LINE,
+    ]),
   ]
-  expect(lines.length).toBe(38)
+  expect(moods.nameOf('/a/\u{1F4E5} Inbox/')).toBe('')
+  expect(moods.nameOf('/a/\u00f6l\u00e7\u00fcm.md')).toBe('\u00f6l\u00e7\u00fcm.md')
+  expect(lines.length).toBe(44)
   expect(lines.filter(l => l.text.length > LINE || l.short.length > DOG || l.short === '')).toEqual([])
 })
 

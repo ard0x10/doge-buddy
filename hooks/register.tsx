@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { DogeProps, Happening, Line } from '../types'
 import {
+  againLine,
   BACK_LINE,
   commitLine,
   committedOf,
@@ -11,6 +12,7 @@ import {
   errorLine,
   fullLine,
   happeningOf,
+  isProjectTurn,
   passedOf,
   passLine,
   shipLine,
@@ -30,11 +32,17 @@ const IDLE_CHECK_MS = 30_000
 const IDLE_CHECKS_TO_SLEEP = 10
 // How long it has been quiet before it talks about nothing much.
 const WORK_QUIET_MS = 60_000
-const ERROR_QUIET_MS = 15_000
+const NEWS_QUIET_MS = 15_000
+// About as long as a line stays up: a finished turn cuts none short.
+const DONE_QUIET_MS = 5_000
+// Turns that changed a file before coming back to it is worth a word.
+const TURNS_TO_KNOW = 2
 
 const idle = { checks: 0, isBusy: false, isAsleep: false }
 const talk = { at: -Infinity, works: 0 }
 const turn = { nth: 0, startedAt: 0, errors: 0, files: new Set<string>() }
+/** Turns that changed each file. */
+const visits = new Map<string, number>()
 
 async function say($: EngineInterface, line: Line, quietMs = 0) {
   const now = await $.clock.now()
@@ -69,7 +77,7 @@ async function hear($: EngineInterface, command: string, output: string, isError
   }
   if (what === 'error') {
     turn.errors += 1
-    await say($, errorLine(turn.errors), turn.errors > 1 ? 0 : ERROR_QUIET_MS)
+    await say($, errorLine(turn.errors), turn.errors > 1 ? 0 : NEWS_QUIET_MS)
   } else if (what === 'pass') {
     await say($, passLine(passedOf(output)))
   } else if (what === 'ship') {
@@ -80,6 +88,16 @@ async function hear($: EngineInterface, command: string, output: string, isError
       await say($, commitLine(files))
     }
   }
+}
+
+/** The project the turn changed something in, where version control knows one. */
+async function projectOf($: EngineInterface, file: string | undefined): Promise<string | undefined> {
+  if (file === undefined) {
+    return undefined
+  }
+  const copy = await $.vcs.detect({ path: file.replace(/[\\/][^\\/]*$/, '') }).catch(() => null)
+
+  return copy?.mainRoot ?? copy?.root
 }
 
 export const register: Register = on => {
@@ -147,13 +165,21 @@ export const register: Register = on => {
     const path = 'file_path' in e ? String(e.file_path) : undefined
     if (kind !== undefined) {
       talk.works += 1
-      await say($, workLine(kind, talk.works, path), WORK_QUIET_MS)
+      const isKnown = path !== undefined && !turn.files.has(path) && (visits.get(path) ?? 0) >= TURNS_TO_KNOW
+      if (kind === 'code' && isKnown) {
+        await say($, againLine(path), NEWS_QUIET_MS)
+      } else {
+        await say($, workLine(kind, talk.works, path), WORK_QUIET_MS)
+      }
     }
     const ran = await next(e)
     if (ran.deny !== undefined) {
       return ran
     }
     if (kind === 'code' && path !== undefined && ran.isError !== true) {
+      if (!turn.files.has(path)) {
+        visits.set(path, (visits.get(path) ?? 0) + 1)
+      }
       turn.files.add(path)
     }
     if (SHELLS.includes(e.tool) && 'command' in e) {
@@ -170,9 +196,10 @@ export const register: Register = on => {
       if (e.reason === 'answer') {
         await react($, 'done')
         const minutes = Math.floor(((await $.clock.now()) - turn.startedAt) / 60_000)
-        const line = doneLine({ minutes, files: turn.files.size, nth: turn.nth })
+        const project = isProjectTurn(turn.nth) ? await projectOf($, [...turn.files].at(-1)) : undefined
+        const line = doneLine({ minutes, files: turn.files.size, nth: turn.nth, ...(project ? { project } : {}) })
         if (line !== undefined) {
-          await say($, line)
+          await say($, line, DONE_QUIET_MS)
         }
       }
     }
