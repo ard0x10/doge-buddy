@@ -1,32 +1,85 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { DogeProps, Happening } from '../types'
-import { doingOf, happeningOf, SHELLS } from './moods'
-import { DOG, PEEK, ROWS } from './size'
+import type { DogeProps, Happening, Line } from '../types'
+import {
+  BACK_LINE,
+  commitLine,
+  committedOf,
+  doingOf,
+  doneLine,
+  errorLine,
+  fullLine,
+  happeningOf,
+  passedOf,
+  passLine,
+  shipLine,
+  SHELLS,
+  workLine,
+} from './moods'
+import { BUBBLE, DOG, LIFT, PEEK, ROWS } from './size'
 
 const isHidden = atom({ plugin: 'promptdoge', key: 'isHidden' } as const, false)
-const doing = atom({ plugin: 'promptdoge', key: 'doing' } as const, null)
 const happened = atom({ plugin: 'promptdoge', key: 'happened' } as const, null)
+const said = atom({ plugin: 'promptdoge', key: 'said' } as const, null)
 const isFull = atom({ plugin: 'promptdoge', key: 'isFull' } as const, false)
 const isAsleep = atom({ plugin: 'promptdoge', key: 'isAsleep' } as const, false)
 
 const FULL_PERCENT = 80
 const IDLE_CHECK_MS = 30_000
 const IDLE_CHECKS_TO_SLEEP = 10
+// How long it has been quiet before it talks about nothing much.
+const WORK_QUIET_MS = 60_000
+const ERROR_QUIET_MS = 15_000
 
 const idle = { checks: 0, isBusy: false, isAsleep: false }
+const talk = { at: -Infinity, works: 0 }
+const turn = { nth: 0, startedAt: 0, errors: 0, files: new Set<string>() }
 
-async function wake($: EngineInterface) {
-  idle.checks = 0
-  if (idle.isAsleep) {
-    idle.isAsleep = false
-    await update($, isAsleep, () => false)
+async function say($: EngineInterface, line: Line, quietMs = 0) {
+  const now = await $.clock.now()
+  if (now - talk.at < quietMs) {
+    return
   }
+  talk.at = now
+  await update($, said, last => ({ ...line, count: (last?.count ?? 0) + 1 }))
+}
+
+/** Whether it was asleep. */
+async function wake($: EngineInterface): Promise<boolean> {
+  idle.checks = 0
+  if (!idle.isAsleep) {
+    return false
+  }
+  idle.isAsleep = false
+  await update($, isAsleep, () => false)
+
+  return true
 }
 
 async function react($: EngineInterface, kind: Happening) {
   await update($, happened, last => ({ kind, count: (last?.count ?? 0) + 1 }))
+}
+
+/** Reacts to what a shell command came to, and says so where there is something to say. */
+async function hear($: EngineInterface, command: string, output: string, isError: boolean) {
+  const what = happeningOf(command, output, isError)
+  if (what !== undefined) {
+    await react($, what)
+  }
+  if (what === 'error') {
+    turn.errors += 1
+    await say($, errorLine(turn.errors), turn.errors > 1 ? 0 : ERROR_QUIET_MS)
+  } else if (what === 'pass') {
+    await say($, passLine(passedOf(output)))
+  } else if (what === 'ship') {
+    await say($, shipLine(output))
+  } else {
+    const files = committedOf(command, output)
+    if (files > 0) {
+      await say($, commitLine(files))
+    }
+  }
 }
 
 export const register: Register = on => {
@@ -61,7 +114,14 @@ export const register: Register = on => {
   })
 
   on('prompt.edit', ($, e, next) => {
-    void wake($)
+    void wake($).then(wasAsleep => (wasAsleep ? say($, BACK_LINE) : undefined))
+
+    return next(e)
+  })
+
+  // A pet is drawn where it lands; only the waking is news out here.
+  on('ui.message', { element: 'dog' }, async ($, e, next) => {
+    await wake($)
 
     return next(e)
   })
@@ -70,7 +130,10 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       idle.isBusy = true
       await wake($)
-      await update($, doing, () => null)
+      turn.nth += 1
+      turn.errors = 0
+      turn.files.clear()
+      turn.startedAt = await $.clock.now()
     }
 
     return next(e)
@@ -81,15 +144,20 @@ export const register: Register = on => {
       return next(e)
     }
     const kind = doingOf(e.tool)
-    if (kind !== undefined && (await read($, doing))?.kind !== kind) {
-      await update($, doing, last => ({ kind, count: (last?.count ?? 0) + 1 }))
+    const path = 'file_path' in e ? String(e.file_path) : undefined
+    if (kind !== undefined) {
+      talk.works += 1
+      await say($, workLine(kind, talk.works, path), WORK_QUIET_MS)
     }
     const ran = await next(e)
-    if (SHELLS.includes(e.tool) && 'command' in e && ran.deny === undefined) {
-      const what = happeningOf(String(e.command), ran.text ?? '', ran.isError === true)
-      if (what !== undefined) {
-        await react($, what)
-      }
+    if (ran.deny !== undefined) {
+      return ran
+    }
+    if (kind === 'code' && path !== undefined && ran.isError !== true) {
+      turn.files.add(path)
+    }
+    if (SHELLS.includes(e.tool) && 'command' in e) {
+      await hear($, String(e.command), ran.text ?? '', ran.isError === true)
     }
 
     return ran
@@ -101,6 +169,11 @@ export const register: Register = on => {
       idle.checks = 0
       if (e.reason === 'answer') {
         await react($, 'done')
+        const minutes = Math.floor(((await $.clock.now()) - turn.startedAt) / 60_000)
+        const line = doneLine({ minutes, files: turn.files.size, nth: turn.nth })
+        if (line !== undefined) {
+          await say($, line)
+        }
       }
     }
 
@@ -108,9 +181,13 @@ export const register: Register = on => {
   })
 
   on('session.measure', async ($, e, next) => {
-    const full = (e.context.percent ?? 0) >= FULL_PERCENT
+    const percent = e.context.percent ?? 0
+    const full = percent >= FULL_PERCENT
     if (full !== (await read($, isFull))) {
       await update($, isFull, () => full)
+      if (full) {
+        await say($, fullLine(percent))
+      }
     }
 
     return next(e)
@@ -122,21 +199,23 @@ export const register: Register = on => {
     }
 
     const { Box, Client } = $.ui.resolve(e)
+    const columns = Math.max(DOG, Math.min(DOG + BUBBLE, e.props.floatColumns))
     const props: DogeProps = {
+      columns,
       isWorking: e.props.isWorking,
-      doing: await read($, doing),
       happened: await read($, happened),
+      said: await read($, said),
       isFull: await read($, isFull),
       isAsleep: await read($, isAsleep),
       isTight: e.props.floatRows < ROWS - PEEK,
     }
 
     // The cell keeps the prompt clear of the dog; the dog itself floats, so a
-    // taller drawing is not cut at the prompt's top.
+    // taller drawing is not cut at the prompt's top, nor a bubble beside or over it.
     return (
       <Box width={DOG} height={PEEK}>
-        <Box position="absolute" right={0} bottom={0} width={DOG} height={ROWS}>
-          <Client key="dog" module="./dog.tsx" props={props} width={DOG} height={ROWS} />
+        <Box position="absolute" right={0} bottom={0} width={columns} height={LIFT + ROWS}>
+          <Client key="dog" module="./dog.tsx" props={props} width={columns} height={LIFT + ROWS} />
         </Box>
       </Box>
     )

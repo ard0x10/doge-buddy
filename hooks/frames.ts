@@ -17,6 +17,7 @@ export type Frame =
   | 'run1'
   | 'run2'
   | 'happy'
+  | 'pet'
   | 'sad'
   | 'pant1'
   | 'pant2'
@@ -132,6 +133,24 @@ export const FRAMES: Record<Frame, readonly string[]> = {
     '..occcocctttto..',
     '..oooooooooooo..',
   ],
+  pet: [
+    '.oo.....oo......',
+    '.oco...oco......',
+    '.ottttttto......',
+    'otcctttccto.....',
+    'ottttttttto.....',
+    'ottttttttto.....',
+    'ockkccckkco.....',
+    'occckkcccco.....',
+    'ockccccccko.....',
+    '.ockpppkco......',
+    '..occcctttoooo..',
+    '..occcctttotcco.',
+    '..oocccttttotco.',
+    '..occcottttttco.',
+    '..occcocctttto..',
+    '..oooooooooooo..',
+  ],
   sad: [
     '................',
     '...ooooooo......',
@@ -226,3 +245,6 @@ export const FRAMES: Record<Frame, readonly string[]> = {
 
 // The rows left in view while it hides: ears, brows and eyes.
 export const PEEK_ROWS = [0, 1, 3, 5, 6, 7] as const
+
+/** Rises beside its head while it is petted, in the five columns left clear there. */
+export const HEART = ['.p.p.', 'ppppp', 'ppppp', '.ppp.', '..p..'] as const
