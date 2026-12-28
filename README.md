@@ -11,6 +11,8 @@ company while you work, and it never sits on top of your text.
 - **Jumps** when tests pass or a `git push` goes through.
 - **Talks now and then**, in a small bubble, about what just happened: "12 tests,
   very pass", "3rd error, much sad", "wow, 40 minutes".
+- **Notices what you work on**: the file you keep coming back to, and now and
+  then the project. It reads only their names.
 - **Likes to be petted.** Click it.
 - **Pants** when the context window is nearly full, so you know it is time to
   wrap up or compact.
