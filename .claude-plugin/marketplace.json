@@ -1,5 +1,6 @@
 {
   "name": "doge-buddy",
+  "description": "A pixel doge for Claude Code",
   "owner": { "name": "ard0x10" },
   "plugins": [{ "name": "doge-buddy", "source": "./" }]
 }
